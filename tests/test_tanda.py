@@ -80,7 +80,7 @@ class TestLeerTiempos:
             leer_tiempos(*valores)
 
 
-@pytest.mark.parametrize("mensaje", ["", "  \n", MENSAJE_EJEMPLO, MENSAJE_EJEMPLO + "\n"])
+@pytest.mark.parametrize("mensaje", ["", "  \n", MENSAJE_EJEMPLO, MENSAJE_EJEMPLO + " a"])
 def test_mensaje_que_no_se_puede_mandar(mensaje):
     with pytest.raises(ValueError):
         validar_mensaje(mensaje)

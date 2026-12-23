@@ -140,8 +140,9 @@ def leer_tiempos(inicio: str, carga: str, pausa_min: str, pausa_max: str) -> Tie
 
 
 def validar_mensaje(mensaje: str) -> None:
-    """ValueError si el mensaje esta vacio o es el de ejemplo sin cambiar."""
+    """ValueError si el mensaje esta vacio o le queda algo del de ejemplo."""
     if not mensaje.strip():
         raise ValueError("El mensaje está vacío.")
-    if mensaje.strip() == MENSAJE_EJEMPLO:
-        raise ValueError("Todavía está el mensaje de ejemplo. Escribí el tuyo.")
+    # La segunda linea es la instruccion: agregarle algo al lado no la hace un mensaje.
+    if MENSAJE_EJEMPLO.splitlines()[1].rstrip(".") in mensaje:
+        raise ValueError("Todavía está el texto de ejemplo. Borralo y escribí el tuyo.")
