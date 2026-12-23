@@ -41,7 +41,7 @@ dependencias. Es lo que hace que el bot funcione igual en otra máquina y no
 
 Un Excel con una columna de teléfonos (por defecto se busca `Tel`). Los números
 se normalizan solos al formato internacional argentino; los de otros países se
-rechazan. Tiene que ser `.xlsx`: el formato viejo `.xls` no se puede leer.
+rechazan. Un número repetido recibe el mensaje una sola vez. Tiene que ser `.xlsx`: el formato viejo `.xls` no se puede leer.
 
 | Nombre | Tel |
 |--------|-----|
@@ -99,9 +99,9 @@ Cada corrida abre su propio archivo CSV en:
 C:\Users\<usuario>\.bot_whatsapp\envios\AAAAMMDD-HHMMSS.csv
 ```
 
-Una fila por contacto, con la hora, el número, el estado (`enviado`, `fallido`,
-`salteado`) y el detalle del error si lo hubo. Cada línea se baja a disco en el
-momento, no al final.
+Cada contacto deja una fila `iniciado` antes de mandar y otra con el resultado
+(`enviado`, `fallido` o `salteado`), con la hora, el número y el detalle del
+error si lo hubo. Cada línea se baja a disco en el momento, no al final.
 
 **`enviado` quiere decir que el bot abrió el chat y apretó Enter, no que el
 mensaje llegó.** El bot no se entera si la sesión estaba cerrada o si el número
@@ -114,10 +114,26 @@ registro no hay forma de saber a quién le llegó, y volver a mandarle a todos e
 peor que no mandar. Al terminar (o al cortarse), el bot muestra el resumen y la
 ruta del archivo.
 
+### Retomar una tanda cortada
+
+Volver a iniciar el envío con **el mismo mensaje**. El bot encuentra a quiénes ya
+les mandó y ofrece seguir solo con los que faltan. Si alguno quedó en duda, porque
+dio error o se cortó en el medio, pregunta antes de volver a mandarle.
+
+- Si se cambia el texto, aunque sea una coma, cuenta como un mensaje nuevo y les
+  manda a todos.
+- Las tandas hechas con la versión 1.1.0 o anterior no se pueden retomar.
+- Los registros se pueden mirar con Excel, pero hay que cerrarlos **sin guardar**:
+  Excel les cambia el formato y el bot ya no los puede leer.
+
+Después de 5 errores seguidos el envío se frena solo, y se retoma igual. Este
+freno no detecta una sesión de WhatsApp cerrada, porque eso no da error.
+
 ## Verificación
 
 ```bash
 py -m pip install -e ".[dev]"
+py -m ruff check .
 py -m pytest
 ```
 
@@ -134,8 +150,8 @@ un navegador abierto. Eso se prueba a mano, con una lista corta.
 numeros.py      normaliza teléfonos          <- testeado
 contactos.py    lee el Excel con openpyxl    <- testeado
 tanda.py        a quién, tiempos y mensaje   <- testeado
-envio.py        lo único que toca pywhatkit  <- testeado
-envios_log.py   registro de cada tanda
+envio.py        el envío, con pywhatkit      <- testeado
+envios_log.py   registro y cómo retomar      <- testeado
 version.py      versión y novedades
 bot_gui.py      la ventana
 ejecutar_bot.py la versión de consola

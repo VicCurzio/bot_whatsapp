@@ -8,11 +8,12 @@ era o sin pausa entre uno y otro.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from contactos import Hoja
-from numeros import esta_marcado_para_saltear, normalizar_numero
+from envios_log import ENVIADO
+from numeros import clave_de_numero, esta_marcado_para_saltear, normalizar_numero
 
 # Entre parentesis para que no choque con una pestana que se llame "Todas".
 TODAS_LAS_PESTANAS = "(Todas)"
@@ -47,8 +48,12 @@ class Tiempos:
 def armar_lista(
     hojas: dict[str, Hoja], columna: str, pestana: str = TODAS_LAS_PESTANAS
 ) -> list[Contacto]:
-    """Todas las filas de la pestana elegida, tambien las que no se van a mandar."""
+    """Todas las filas de la pestana elegida, tambien las que no se van a mandar.
+
+    Un numero repetido se manda una sola vez, la primera que aparece.
+    """
     lista: list[Contacto] = []
+    vistos: dict[str, str] = {}
     for titulo, hoja in hojas.items():
         if pestana not in (TODAS_LAS_PESTANAS, titulo) or not hoja.tiene(columna):
             continue
@@ -65,6 +70,10 @@ def armar_lista(
                 motivo = "sin telefono"
             elif not numero:
                 motivo = "numero invalido"
+            elif (clave := clave_de_numero(numero)) in vistos:
+                motivo = f"repetido ({vistos[clave]})"
+            else:
+                vistos[clave] = f"{titulo}, fila {fila}"
             lista.append(
                 Contacto(
                     pestana=titulo,
@@ -76,6 +85,31 @@ def armar_lista(
                 )
             )
     return lista
+
+
+def contar_previos(lista: list[Contacto], estados: dict[str, str]) -> tuple[int, int]:
+    """Cuantos de la lista ya lo recibieron, y cuantos quedaron en duda."""
+    previos = [estados.get(clave_de_numero(c.numero)) for c in lista if c.numero]
+    enviados = previos.count(ENVIADO)
+    return enviados, len(previos) - previos.count(None) - enviados
+
+
+def saltear_previos(
+    lista: list[Contacto], estados: dict[str, str], reintentar_dudosos: bool
+) -> list[Contacto]:
+    """La misma lista, sin los que ya lo recibieron.
+
+    Dudoso es el que fallo o quedo cortado a la mitad: puede haberle llegado.
+    """
+    resultado = []
+    for c in lista:
+        previo = estados.get(clave_de_numero(c.numero)) if c.numero else None
+        if previo == ENVIADO:
+            c = replace(c, numero=None, motivo="ya enviado antes")
+        elif previo and not reintentar_dudosos:
+            c = replace(c, numero=None, motivo="sin confirmar en la tanda anterior")
+        resultado.append(c)
+    return resultado
 
 
 def leer_tiempos(inicio: str, carga: str, pausa_min: str, pausa_max: str) -> Tiempos:

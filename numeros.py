@@ -49,6 +49,11 @@ def esta_marcado_para_saltear(valor: object) -> bool:
     return MARCA_SALTEAR in str(valor).lower()
 
 
+def clave_de_numero(numero: str) -> str:
+    """Lo que identifica al destinatario: +54 11... y +54 9 11... son el mismo."""
+    return re.sub(r"^\+549?", "", numero)
+
+
 def normalizar_numero(valor: object) -> str | None:
     """Devuelve el numero en formato internacional, o None si no sirve.
 

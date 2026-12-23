@@ -33,6 +33,7 @@ dependencies = [
 dev = [
     "pytest==9.1.1",
     "pyinstaller==6.11.1",
+    "ruff==0.17.8",
 ]
 
 [tool.setuptools]
@@ -43,6 +44,11 @@ py-modules = ["bot_gui", "contactos", "ejecutar_bot", "envio", "envios_log", "nu
 # pytest solo mira dentro de tests/ y no los encuentra.
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# Errores de verdad (nombres sin definir, imports de mas, trampas conocidas), no
+# estilo: el formato no se discute aca.
+select = ["E4", "E7", "E9", "F", "B"]
 
 [tool.setuptools.dynamic]
 version = { attr = "version.__version__" }

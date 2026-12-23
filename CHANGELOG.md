@@ -11,6 +11,11 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 
 ### Agregado
 
+- Retomar una tanda cortada: si volves a iniciar con el mismo mensaje, el bot avisa a cuantos ya les mando y sigue solo con los que faltan.
+- Si un contacto quedo en duda (dio error o se corto justo en el medio), pregunta antes de volver a mandarle.
+- Freno automatico: despues de 5 errores seguidos el envio se detiene, en vez de seguir gastando la lista.
+- Un telefono repetido en la planilla recibe el mensaje una sola vez.
+- Al cerrar la ventana con un envio en curso, pide confirmacion.
 - Boton "Probar con mi numero": manda el mensaje a tu telefono y te pregunta si llego, antes de mandarle a la lista.
 - Antes de empezar, el bot muestra cuantos mensajes va a mandar, de que pestana y con que texto, y pide confirmacion.
 - La vista previa muestra tambien las filas a las que no se les manda, con el numero de fila y el motivo.
@@ -28,6 +33,8 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Los telefonos que empiezan con 15 y no tienen caracteristica se mandaban a otro numero. Ahora se rechazan.
 - Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
 - Sin internet, la ventana no abria.
+- La ventana podia trabarse o cerrarse en medio de un envio.
+- Dos tandas iniciadas en el mismo segundo pisaban el registro de la primera.
 - Despues de un error se espera la misma pausa que despues de un envio.
 
 

@@ -111,7 +111,7 @@ def leer_excel(ruta: str) -> dict[str, Hoja]:
                 if all(valor is None for valor in valores):
                     continue
                 fila = {columna: None for columna in columnas}
-                for columna, valor in zip(columnas, valores):
+                for columna, valor in zip(columnas, valores, strict=False):
                     fila[columna] = _limpiar(valor)
                 filas.append(fila)
 

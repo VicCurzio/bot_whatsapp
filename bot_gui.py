@@ -1,20 +1,30 @@
 import customtkinter as ctk
 from tkinter import filedialog, messagebox
+import queue
 import threading
 import time
-import random
 import os
 import sys
 
 from contactos import explicar_error, leer_excel
-from envio import mandar, preparar
-from envios_log import RegistroDeTanda
+from envio import (
+    COMPLETA,
+    DETENIDA,
+    FALLOS_SEGUIDOS_MAXIMOS,
+    FRENADA,
+    enviar_tanda,
+    mandar,
+    preparar,
+)
+from envios_log import RegistroDeTanda, leer_historial
 from numeros import normalizar_numero
 from tanda import (
     MENSAJE_EJEMPLO,
     TODAS_LAS_PESTANAS,
     armar_lista,
+    contar_previos,
     leer_tiempos,
+    saltear_previos,
     validar_mensaje,
 )
 from version import __version__, format_releases, get_releases, pending_notes, write_last_seen
@@ -43,7 +53,11 @@ class WhatsAppBotGUI:
         self.columna_mostrada = ""
         self.archivo_actual = ""
 
+        self.pedidos = queue.Queue()
+
         self._build_ui()
+        self.root.protocol("WM_DELETE_WINDOW", self._cerrar)
+        self._atender_pedidos()
 
         # Si el bot se actualizo desde la ultima vez, contar que cambio.
         self.root.after(400, self._mostrar_novedades_si_hay)
@@ -406,6 +420,15 @@ class WhatsAppBotGUI:
             )
             return
 
+        decidido = self._decidir_previos(lista, mensaje)
+        if decidido is None:
+            return
+        lista, id_envio = decidido
+        validos = sum(1 for c in lista if c.numero)
+        if not validos:
+            messagebox.showinfo("Nada para enviar", "No queda nadie pendiente con este mensaje.")
+            return
+
         aviso = "" if self.prueba_ok else (
             "\n\nTodavía no confirmaste un mensaje de prueba a tu número. "
             "El bot no se entera si un mensaje no salió."
@@ -422,12 +445,59 @@ class WhatsAppBotGUI:
 
         self._bloquear_botones()
         self.stop_btn.configure(state="normal")
-        self._log("Envío iniciado...")
+        self.progress_bar.set(0)
+        self._actualizar_progreso(0, validos)
+        self._log(f"Envío iniciado: {validos} mensajes.")
         self._set_status("Enviando mensajes...")
 
         threading.Thread(
-            target=self._ejecutar_bot, args=(lista, tiempos, mensaje), daemon=True
+            target=self._ejecutar_bot, args=(lista, tiempos, mensaje, id_envio), daemon=True
         ).start()
+
+    def _decidir_previos(self, lista, mensaje):
+        """Si este mensaje ya se empezó a mandar, pregunta cómo seguir.
+
+        Devuelve la lista y el envío que continúa ("" si es uno nuevo), o None si
+        se cancela.
+        """
+        historial = leer_historial(mensaje)
+        if historial.ilegibles and not messagebox.askyesno(
+            "Registros que no se pueden leer",
+            "No se puede saber si ya se le mandó a alguien, porque estos registros no se "
+            f"pueden leer:\n{', '.join(historial.ilegibles[:5])}\n\n"
+            "Si los tenés abiertos en Excel, cerralos sin guardar.\n\n¿Seguir igual?",
+        ):
+            return None
+
+        enviados, dudosos = contar_previos(lista, historial.estados)
+        if not enviados and not dudosos:
+            return lista, historial.id_envio
+
+        seguir = messagebox.askyesnocancel(
+            "Este mensaje ya se empezó a mandar",
+            f"Último envío: {historial.fecha[:16].replace('T', ' ')}\n"
+            f"Ya enviados: {enviados}\n"
+            f"Sin confirmar: {dudosos}\n\n"
+            "Sí: seguir solo con los que faltan.\n"
+            "No: mandarles a todos de nuevo.\n"
+            "Cancelar: no mandar nada.",
+        )
+        if seguir is None:
+            return None
+        if not seguir:
+            return lista, ""
+
+        reintentar = False
+        if dudosos:
+            reintentar = messagebox.askyesnocancel(
+                "Contactos sin confirmar",
+                f"Con {dudosos} hubo un error o se cortó justo en el medio. Puede que les "
+                "haya llegado: fijate en WhatsApp.\n\n"
+                "Sí: volver a mandarles.\nNo: saltearlos.",
+            )
+            if reintentar is None:
+                return None
+        return saltear_previos(lista, historial.estados, reintentar), historial.id_envio
 
     def _bloquear_botones(self):
         self.running = True
@@ -473,7 +543,7 @@ class WhatsAppBotGUI:
             mandar(numero, mensaje, espera_carga)
         except Exception as e:
             error = str(e)
-        self.root.after(0, self._terminar_prueba, error)
+        self._en_ventana(self._terminar_prueba, error)
 
     def _terminar_prueba(self, error):
         self._liberar_botones()
@@ -497,79 +567,90 @@ class WhatsAppBotGUI:
 
     # ---- Envío ----
 
-    def _ejecutar_bot(self, lista, tiempos, mensaje):
+    def _ejecutar_bot(self, lista, tiempos, mensaje, id_envio=""):
+        """Corre en otro hilo: a la ventana solo le habla por `_en_ventana`."""
         registro = None
         try:
             preparar()
 
-            total = sum(1 for c in lista if c.numero)
-            enviados = 0
-            procesados = 0
-
             # Una tanda, un archivo. Si esto se corta a la mitad -- se cierra
             # WhatsApp Web, se corta internet -- el registro dice hasta donde
-            # llego. El log de la ventana se pierde al cerrarla.
-            registro = RegistroDeTanda(origen=self.archivo_actual)
+            # llego, y de ahi se retoma.
+            registro = RegistroDeTanda(
+                origen=self.archivo_actual, mensaje=mensaje, id_envio=id_envio
+            )
             if registro.ruta:
-                self.root.after(0, self._log, f"Registro de la tanda: {registro.ruta}")
+                self._en_ventana(self._log, f"Registro de la tanda: {registro.ruta}")
             else:
-                self.root.after(0, self._log, "Atención: no se pudo crear el registro de la tanda.")
+                self._en_ventana(
+                    self._log,
+                    "Atención: no se pudo crear el registro. Si se corta, no se va a poder retomar.",
+                )
 
-            self.root.after(0, self.progress_bar.set, 0)
-            self.root.after(0, self._actualizar_progreso, 0, total)
-            self.root.after(0, self._log, f"Total a enviar: {total} mensajes")
-            self.root.after(0, self._log, f"Arrancando en {tiempos.inicio}s...")
-
+            self._en_ventana(self._log, f"Arrancando en {tiempos.inicio}s...")
             self._esperar_con_stop(tiempos.inicio)
 
-            for c in lista:
-                if self.stop_requested:
-                    break
-
-                if not c.numero:
-                    registro.salteado(c.original, c.motivo, c.pestana, c.fila)
-                    continue
-
-                try:
-                    mandar(c.numero, mensaje, tiempos.carga)
-                    registro.enviado(c.numero, c.pestana, c.fila)
-                    enviados += 1
-                    self.root.after(0, self._log, f"[{enviados}/{total}] Enviado a {c.numero}")
-                    self.root.after(0, self._set_status, f"Enviado {enviados}/{total} - {c.numero}")
-                except Exception as e:
-                    registro.fallido(c.numero, e, c.pestana, c.fila)
-                    self.root.after(0, self._log, f"Error con {c.numero}: {e}")
-
-                procesados += 1
-                self.root.after(0, self.progress_bar.set, procesados / total)
-                self.root.after(0, self._actualizar_progreso, procesados, total)
-
-                # Fuera del try: un problema en la pausa no es un envio fallido,
-                # y despues de un error tambien hay que esperar.
-                if procesados < total and not self.stop_requested:
-                    espera = random.randint(tiempos.pausa_min, tiempos.pausa_max)
-                    self.root.after(0, self._log, f"Esperando {espera}s...")
-                    self._esperar_con_stop(espera)
-
-            if self.stop_requested:
-                self.root.after(0, self._log, "Envío detenido por el usuario.")
-                self.root.after(0, self._set_status, "Envío detenido")
-            else:
-                self.root.after(0, self._log, "Tarea completada. Revisá en WhatsApp que hayan salido.")
-                self.root.after(0, self._set_status, "Envío completado")
+            resultado = enviar_tanda(
+                lista, mensaje, tiempos, registro,
+                esperar=self._esperar_con_stop,
+                avisar=lambda *aviso: self._en_ventana(self._mostrar_avance, *aviso),
+                detenida=lambda: self.stop_requested,
+            )
+            texto, estado = {
+                COMPLETA: ("Tarea completada. Revisá en WhatsApp que hayan salido.", "Envío completado"),
+                DETENIDA: ("Envío detenido. Para seguir, volvé a iniciarlo.", "Envío detenido"),
+                FRENADA: (
+                    f"Se frenó después de {FALLOS_SEGUIDOS_MAXIMOS} errores seguidos. Revisá "
+                    "internet y WhatsApp Web, y volvé a iniciarlo para seguir.",
+                    "Envío frenado por errores",
+                ),
+            }[resultado]
+            self._en_ventana(self._log, texto)
+            self._en_ventana(self._set_status, estado)
 
         except Exception as e:
-            self.root.after(0, self._log, f"Error general: {e}")
-            self.root.after(0, self._set_status, f"Error: {e}")
+            self._en_ventana(self._log, f"Error general: {e}")
+            self._en_ventana(self._set_status, f"Error: {e}")
         finally:
             # Va en el finally para que el resumen y la ruta del registro
             # aparezcan tambien cuando la tanda se corta por un error.
             if registro is not None:
                 for linea in registro.resumen().splitlines():
-                    self.root.after(0, self._log, linea)
+                    self._en_ventana(self._log, linea)
                 registro.cerrar()
 
-            self.root.after(0, self._liberar_botones)
+            self._en_ventana(self._liberar_botones)
+
+    # ---- Entre el hilo de envío y la ventana ----
+
+    def _en_ventana(self, funcion, *args):
+        """Tkinter no se puede tocar desde otro hilo: se deja el pedido en la cola."""
+        self.pedidos.put((funcion, args))
+
+    def _atender_pedidos(self):
+        try:
+            while True:
+                funcion, args = self.pedidos.get_nowait()
+                funcion(*args)
+        except queue.Empty:
+            pass
+        finally:
+            self.root.after(100, self._atender_pedidos)
+
+    def _mostrar_avance(self, texto, procesados, total):
+        self._log(texto)
+        self._set_status(texto)
+        self.progress_bar.set(procesados / total)
+        self._actualizar_progreso(procesados, total)
+
+    def _cerrar(self):
+        if self.running and not messagebox.askyesno(
+            "Hay un envío en curso",
+            "Si cerrás ahora, el envío se corta. Después lo podés retomar con el mismo "
+            "mensaje y la misma planilla.\n\n¿Cerrar igual?",
+        ):
+            return
+        self.root.destroy()
 
     def _esperar_con_stop(self, segundos):
         for _ in range(segundos):

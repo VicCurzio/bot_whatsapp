@@ -40,6 +40,14 @@ class TestArmarLista:
             (5, "numero invalido"),
         ]
 
+    def test_el_repetido_se_manda_una_sola_vez(self):
+        """Con y sin el 9 es el mismo telefono, y tambien entre pestanas."""
+        hojas = _hojas()
+        hojas["Dos"].filas.append({"Nombre": "Otra vez", "Tel": "54 11 2345-6781"})
+        lista = armar_lista(hojas, "Tel")
+        assert [c.numero for c in lista if c.numero] == ["+5491123456781", "+5491123456783"]
+        assert lista[-1].motivo == "repetido (Uno, fila 2)"
+
     def test_columna_que_no_existe(self):
         assert armar_lista(_hojas(), "Celular") == []
 
