@@ -65,6 +65,14 @@ def normalizar_numero(valor: object) -> str | None:
     if len(limpio) < 10:
         return None
 
+    # Con "+" o "00" adelante, el codigo de pais ya viene escrito. Si no es 54 es
+    # un numero de otro pais, y agregarle 549 da el telefono de otra persona.
+    internacional = "+" in str(valor) or limpio.startswith("00")
+    if limpio.startswith("00"):
+        limpio = limpio[2:]
+    if internacional and not limpio.startswith("54"):
+        return None
+
     # 0221 4241234 -> 221 4241234. El 0 es para llamar desde adentro del pais.
     if limpio.startswith("0"):
         limpio = limpio[1:]
@@ -75,6 +83,9 @@ def normalizar_numero(valor: object) -> str | None:
         return None
 
     if not limpio.startswith("54"):
+        # Un numero nacional tiene siempre 10 digitos con la caracteristica.
+        if len(limpio) != 10:
+            return None
         limpio = "549" + limpio
 
     if not (LARGO_MINIMO <= len(limpio) <= LARGO_MAXIMO):

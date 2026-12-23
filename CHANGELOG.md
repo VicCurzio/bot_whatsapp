@@ -32,6 +32,7 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Se elegia una pestana y el bot les mandaba a todas. Ahora respeta la elegida.
 - Con el delay minimo mayor que el maximo, los mensajes salian sin pausa y cada contacto quedaba anotado dos veces.
 - Los telefonos que empiezan con 15 y no tienen caracteristica se mandaban a otro numero. Ahora se rechazan.
+- Algunos numeros de otros paises, y los que tenian un digito de menos, se completaban como si fueran argentinos. Ahora se rechazan.
 - Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
 - Sin internet, la ventana no abria.
 - La ventana podia trabarse o cerrarse en medio de un envio.

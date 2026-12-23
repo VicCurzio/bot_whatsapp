@@ -21,6 +21,9 @@ class TestNormalizarNumero:
     def test_saca_el_cero_de_la_caracteristica(self):
         assert normalizar_numero("02215424585") == "+5492215424585"
 
+    def test_prefijo_internacional_con_ceros(self):
+        assert normalizar_numero("0054 9 11 2345 6789") == "+5491123456789"
+
     def test_numero_de_capital(self):
         assert normalizar_numero("11 2345-6789") == "+5491123456789"
 
@@ -53,6 +56,15 @@ class TestLoQueSeRechaza:
         numero queda anotado en el registro y se corrige en la planilla.
         """
         assert normalizar_numero("221 15 5424585") is None
+
+    def test_numeros_de_otro_pais(self):
+        """'+45 12345678' tiene 10 digitos: con 549 adelante pasaba por argentino."""
+        assert normalizar_numero("+45 12 34 56 78") is None
+        assert normalizar_numero("0045 12345678") is None
+        assert normalizar_numero("+1 202 555 0123") is None
+
+    def test_incompleto_con_cero(self):
+        assert normalizar_numero("0221 542458") is None
 
     def test_15_sin_caracteristica(self):
         """Tiene 10 digitos, pero completarlo da el telefono de otra persona."""
