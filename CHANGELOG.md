@@ -14,6 +14,7 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Retomar una tanda cortada: si volves a iniciar con el mismo mensaje, el bot avisa a cuantos ya les mando y sigue solo con los que faltan.
 - Si un contacto quedo en duda (dio error o se corto justo en el medio), pregunta antes de volver a mandarle.
 - Freno automatico: despues de 5 errores seguidos el envio se detiene, en vez de seguir gastando la lista.
+- Si la planilla no tiene una columna "Tel", el bot usa la que se llame parecido ("Telefono", "Celular").
 - Un telefono repetido en la planilla recibe el mensaje una sola vez.
 - Al cerrar la ventana con un envio en curso, pide confirmacion.
 - Boton "Probar con mi numero": manda el mensaje a tu telefono y te pregunta si llego, antes de mandarle a la lista.
@@ -34,6 +35,8 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
 - Sin internet, la ventana no abria.
 - La ventana podia trabarse o cerrarse en medio de un envio.
+- Con listas largas la ventana se congelaba al cargar el Excel. La vista previa muestra hasta 100 filas, primero las que tienen un problema.
+- El numero de fila del registro salia corrido si la planilla tenia filas vacias en el medio.
 - Dos tandas iniciadas en el mismo segundo pisaban el registro de la primera.
 - Despues de un error se espera la misma pausa que despues de un envio.
 

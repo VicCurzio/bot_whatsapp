@@ -6,7 +6,7 @@ import time
 import os
 import sys
 
-from contactos import explicar_error, leer_excel
+from contactos import buscar_columna_de_telefonos, explicar_error, leer_excel
 from envio import (
     COMPLETA,
     DETENIDA,
@@ -34,6 +34,10 @@ from version import __version__, format_releases, get_releases, pending_notes, w
 CARPETA_DEL_PROGRAMA = os.path.dirname(
     sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__)
 )
+
+# Cada fila son varios widgets: con mil contactos la ventana quedaba congelada
+# medio minuto. Se mandan todos igual, esto es solo lo que se dibuja.
+FILAS_EN_VISTA_PREVIA = 100
 
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("green")
@@ -330,6 +334,14 @@ class WhatsAppBotGUI:
         self.sheet_menu.configure(values=[TODAS_LAS_PESTANAS, *hojas])
         self.sheet_var.set(TODAS_LAS_PESTANAS)
 
+        col = self.col_entry.get().strip()
+        if not any(h.tiene(col) for h in hojas.values()):
+            encontrada = buscar_columna_de_telefonos(hojas)
+            if encontrada:
+                self.col_entry.delete(0, "end")
+                self.col_entry.insert(0, encontrada)
+                self._log(f"No hay columna '{col}'. Se usa '{encontrada}'.")
+
         self._log(f"Excel cargado: {os.path.basename(archivo)} ({len(hojas)} pestañas)")
         self._set_status(f"Cargado: {os.path.basename(archivo)}")
         self._actualizar_tabla()
@@ -370,7 +382,12 @@ class WhatsAppBotGUI:
             lbl = ctk.CTkLabel(header, text=c_name, font=ctk.CTkFont(size=11, weight="bold"))
             lbl.pack(side="left", fill="x", expand=True, padx=2, pady=2)
 
-        for c in lista:
+        # Si no entran todas, primero las que tienen un problema para corregir.
+        a_mostrar = lista
+        if len(lista) > FILAS_EN_VISTA_PREVIA:
+            a_mostrar = sorted(lista, key=lambda c: not c.motivo)[:FILAS_EN_VISTA_PREVIA]
+
+        for c in a_mostrar:
             row_frame = ctk.CTkFrame(self.table_scroll, fg_color="transparent")
             row_frame.pack(fill="x", pady=1)
 
@@ -380,6 +397,12 @@ class WhatsAppBotGUI:
             for v in vals:
                 lbl = ctk.CTkLabel(row_frame, text=v, font=ctk.CTkFont(size=10), **color)
                 lbl.pack(side="left", fill="x", expand=True, padx=2)
+
+        if len(lista) > len(a_mostrar):
+            ctk.CTkLabel(
+                self.table_scroll, text=f"... y {len(lista) - len(a_mostrar)} filas más",
+                font=ctk.CTkFont(size=11),
+            ).pack(pady=6)
 
     def _explicar_lista_vacia(self):
         col = self.col_entry.get().strip()
@@ -410,7 +433,7 @@ class WhatsAppBotGUI:
             messagebox.showwarning("Revisá antes de enviar", str(e))
             return
 
-        self._actualizar_tabla()
+        self._actualizar_si_cambio_la_columna()
         lista = self._lista_elegida()
         validos = sum(1 for c in lista if c.numero)
         if not validos:

@@ -39,7 +39,8 @@ dependencias. Es lo que hace que el bot funcione igual en otra máquina y no
 
 ## El archivo de contactos
 
-Un Excel con una columna de teléfonos (por defecto se busca `Tel`). Los números
+Un Excel con una columna de teléfonos (por defecto se busca `Tel`; si no
+está, la ventana usa la que empiece con "Tel", "Cel" o "WhatsApp"). Los números
 se normalizan solos al formato internacional argentino; los de otros países se
 rechazan. Un número repetido recibe el mensaje una sola vez. Tiene que ser `.xlsx`: el formato viejo `.xls` no se puede leer.
 
@@ -194,8 +195,9 @@ haya dos números que puedan quedar distintos.
 
 ## Empaquetar como .exe
 
-Al subir un tag `vX.Y.Z`, `.github/workflows/release.yml` arma el ejecutable en
-Windows y lo adjunta al release. Para armarlo a mano:
+Al subir un tag `vX.Y.Z`, `.github/workflows/exe.yml` arma el ejecutable en
+Windows y lo adjunta al release. En los demás push lo arma igual, comprueba que
+abra y lo deja para bajar en la pestaña Actions. Para armarlo a mano:
 
 ```bash
 py -m pip install -e ".[dev]"

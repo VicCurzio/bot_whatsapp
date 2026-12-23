@@ -7,7 +7,13 @@ probar que openpyxl devuelve lo que el bot espera.
 
 from openpyxl import Workbook
 
-from contactos import PRIMERA_FILA_DE_DATOS, explicar_error, leer_excel
+from contactos import (
+    PRIMERA_FILA_DE_DATOS,
+    Hoja,
+    buscar_columna_de_telefonos,
+    explicar_error,
+    leer_excel,
+)
 
 
 def _planilla(tmp_path, filas, titulos=("Nombre", "Tel"), hoja="Contactos"):
@@ -42,6 +48,13 @@ class TestLeerExcel:
         numeros = [n for n, _ in hoja.numeradas()]
 
         assert numeros == [PRIMERA_FILA_DE_DATOS]
+
+    def test_una_fila_vacia_en_el_medio_no_corre_la_numeracion(self, tmp_path):
+        ruta = _planilla(tmp_path, [("Juan", "1"), (None, None), ("Ana", "2")])
+
+        hoja = leer_excel(ruta)["Contactos"]
+
+        assert [(n, f["Nombre"]) for n, f in hoja.numeradas()] == [(2, "Juan"), (4, "Ana")]
 
     def test_convierte_los_telefonos_guardados_como_numero(self, tmp_path):
         """Sin esto, str(1123456789.0) suma un cero y el mensaje va a otro lado."""
@@ -95,3 +108,13 @@ class TestExplicarError:
         except Exception as error:
             return explicar_error(error)
         raise AssertionError("tenia que fallar")
+
+
+def test_buscar_columna_de_telefonos():
+    def buscar(*columnas):
+        return buscar_columna_de_telefonos({"H": Hoja("H", list(columnas))})
+
+    assert buscar("Nombre", "Teléfono") == "Teléfono"
+    assert buscar("Nombre", "Edad") is None
+    # Con dos no se adivina: elegir la equivocada manda a otra persona.
+    assert buscar("Tel casa", "Celular") is None
