@@ -32,6 +32,15 @@ jobs:
 
       - run: Copy-Item "dist/Bot WhatsApp.exe" "dist/Bot-WhatsApp.exe"
 
+      # Carga pywhatkit dentro del ejecutable, sin mandar nada: la ventana abre
+      # aunque falte, y recien fallaria al iniciar un envio.
+      - name: Comprobar que puede enviar
+        run: |
+          $p = Start-Process "dist/Bot-WhatsApp.exe" "--comprobar-envio" -PassThru
+          if (-not $p.WaitForExit(60000)) { "No termino"; exit 1 }
+          "Codigo de salida: $($p.ExitCode)"
+          exit $p.ExitCode
+
       # Se busca el titulo y no solo que el proceso siga vivo: si falta algo en
       # el paquete, queda abierto igual, mostrando un cartel de error.
       - name: Comprobar que la ventana abre

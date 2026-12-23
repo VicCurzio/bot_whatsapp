@@ -698,6 +698,17 @@ class WhatsAppBotGUI:
         self.root.mainloop()
 
 
+def comprobar_envio():
+    """Para el CI: 0 si el .exe trae todo lo que hace falta para mandar. No manda."""
+    try:
+        preparar()
+    except Exception:
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
+    if "--comprobar-envio" in sys.argv:
+        sys.exit(comprobar_envio())
     app = WhatsAppBotGUI()
     app.run()

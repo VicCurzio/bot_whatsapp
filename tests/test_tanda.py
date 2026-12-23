@@ -48,6 +48,14 @@ class TestArmarLista:
         assert [c.numero for c in lista if c.numero] == ["+5491123456781", "+5491123456783"]
         assert lista[-1].motivo == "repetido (Uno, fila 2)"
 
+    def test_marcado_en_una_fila_no_se_manda_por_ninguna(self):
+        """Tampoco si la marca esta en una pestana que no se eligio."""
+        hojas = _hojas()
+        hojas["Dos"].filas.append({"Nombre": "Sin marca", "Tel": "1123456785"})
+        lista = armar_lista(hojas, "Tel", "Dos")
+        assert [c.numero for c in lista] == ["+5491123456783", None]
+        assert lista[1].motivo == "marcado como 'mandar' en otra fila"
+
     def test_columna_que_no_existe(self):
         assert armar_lista(_hojas(), "Celular") == []
 

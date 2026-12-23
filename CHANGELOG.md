@@ -35,6 +35,7 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
 - Sin internet, la ventana no abria.
 - La ventana podia trabarse o cerrarse en medio de un envio.
+- Un numero marcado con "mandar" recibia el mensaje igual si aparecia sin la marca en otra fila.
 - Con listas largas la ventana se congelaba al cargar el Excel. La vista previa muestra hasta 100 filas, primero las que tienen un problema.
 - El numero de fila del registro salia corrido si la planilla tenia filas vacias en el medio.
 - Dos tandas iniciadas en el mismo segundo pisaban el registro de la primera.

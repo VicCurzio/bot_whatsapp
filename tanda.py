@@ -45,15 +45,24 @@ class Tiempos:
     pausa_max: int
 
 
+def _marcados_para_saltear(hojas: dict[str, Hoja], columna: str) -> set[str]:
+    """Numeros con la marca 'mandar' en cualquier pestana, este elegida o no."""
+    originales = [f[columna] for h in hojas.values() if h.tiene(columna) for f in h.filas]
+    numeros = [normalizar_numero(o) for o in originales if esta_marcado_para_saltear(o)]
+    return {clave_de_numero(n) for n in numeros if n}
+
+
 def armar_lista(
     hojas: dict[str, Hoja], columna: str, pestana: str = TODAS_LAS_PESTANAS
 ) -> list[Contacto]:
     """Todas las filas de la pestana elegida, tambien las que no se van a mandar.
 
     Un numero repetido se manda una sola vez, la primera que aparece.
+    Si en alguna fila esta marcado con 'mandar', no se le manda por ninguna.
     """
     lista: list[Contacto] = []
     vistos: dict[str, str] = {}
+    marcados = _marcados_para_saltear(hojas, columna)
     for titulo, hoja in hojas.items():
         if pestana not in (TODAS_LAS_PESTANAS, titulo) or not hoja.tiene(columna):
             continue
@@ -70,6 +79,8 @@ def armar_lista(
                 motivo = "sin telefono"
             elif not numero:
                 motivo = "numero invalido"
+            elif clave_de_numero(numero) in marcados:
+                motivo = "marcado como 'mandar' en otra fila"
             elif (clave := clave_de_numero(numero)) in vistos:
                 motivo = f"repetido ({vistos[clave]})"
             else:

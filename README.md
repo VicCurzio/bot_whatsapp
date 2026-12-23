@@ -49,7 +49,9 @@ rechazan. Un número repetido recibe el mensaje una sola vez. Tiene que ser `.xl
 | Juan   | 1123456789 |
 | María  | 5491134567890 |
 
-Una fila cuyo teléfono contenga la palabra "mandar" se saltea a propósito.
+Una fila cuyo teléfono contenga la palabra "mandar" se saltea a propósito. Si junto
+a la palabra está el número (`mandar 1123456789`), tampoco se le manda por otra
+fila donde aparezca sin la marca.
 
 La lectura la hace `contactos.py` con openpyxl. Si el teléfono está guardado
 como número en vez de texto, se normaliza antes de usarlo: un `1123456789`
