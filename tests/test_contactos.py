@@ -5,6 +5,8 @@ Se arma una planilla de verdad en un archivo temporal: es la unica forma de
 probar que openpyxl devuelve lo que el bot espera.
 """
 
+from zipfile import ZipFile
+
 from openpyxl import Workbook
 
 from contactos import (
@@ -97,6 +99,11 @@ class TestExplicarError:
     def test_xlsx_que_no_es_un_excel(self, tmp_path):
         ruta = tmp_path / "rota.xlsx"
         ruta.write_bytes(b"x")
+        assert "no es un .xlsx" in self._error(ruta)
+
+    def test_zip_sin_un_excel_adentro(self, tmp_path):
+        ruta = tmp_path / "vacia.xlsx"
+        ZipFile(ruta, "w").close()
         assert "no es un .xlsx" in self._error(ruta)
 
     def test_no_existe(self, tmp_path):

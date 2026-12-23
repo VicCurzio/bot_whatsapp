@@ -92,7 +92,8 @@ def explicar_error(error: Exception) -> str:
         return "No se encontró el archivo. Fijate que el nombre y la carpeta sean correctos."
     if isinstance(error, PermissionError):
         return "No se puede leer el archivo. Si está abierto en Excel, cerralo y probá de nuevo."
-    if isinstance(error, (InvalidFileException, BadZipFile)):
+    # KeyError: es un .zip valido, pero sin las partes que tiene un Excel.
+    if isinstance(error, (InvalidFileException, BadZipFile, KeyError)):
         return "El archivo no es un .xlsx. Abrilo en Excel y guardalo como 'Libro de Excel (.xlsx)'."
     return str(error)
 
