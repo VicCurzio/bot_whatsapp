@@ -12,7 +12,7 @@ Lo que hace, en orden:
 1. Se queda solo con los digitos.
 2. Saca el 0 inicial de la caracteristica (0221 -> 221).
 3. Si no empieza con 54, antepone 549 (Argentina, movil).
-4. Rechaza lo que no tenga largo plausible.
+4. Rechaza lo que no tenga largo plausible o empiece con 15.
 
 Lo que NO hace, a proposito: sacar el 15 de los numeros escritos en formato
 local ("221 15 5424585"). Para hacerlo bien hay que saber cuantos digitos tiene
@@ -63,6 +63,11 @@ def normalizar_numero(valor: object) -> str | None:
     # 0221 4241234 -> 221 4241234. El 0 es para llamar desde adentro del pais.
     if limpio.startswith("0"):
         limpio = limpio[1:]
+
+    # "15 2345 6789" tiene 10 digitos pero le falta la caracteristica: ninguna
+    # empieza con 15, y completarlo con 549 da el telefono de otra persona.
+    if re.match(r"(549?)?15", limpio):
+        return None
 
     if not limpio.startswith("54"):
         limpio = "549" + limpio

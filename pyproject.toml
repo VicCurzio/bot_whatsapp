@@ -36,7 +36,7 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["bot_gui", "contactos", "ejecutar_bot", "envios_log", "numeros", "version"]
+py-modules = ["bot_gui", "contactos", "ejecutar_bot", "envio", "envios_log", "numeros", "tanda", "version"]
 
 [tool.pytest.ini_options]
 # Los tests importan los modulos de la raiz (numeros, contactos): sin esto,

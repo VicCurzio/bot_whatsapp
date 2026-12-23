@@ -6,3 +6,10 @@ venv/
 # Listas de contactos: son datos personales, no van al repo
 contactos.xlsx
 *.xlsx
+
+# Lo escribe pywhatkit: numeros y mensajes enviados
+PyWhatKit_DB.txt
+
+# Lo que genera PyInstaller
+build/
+dist/

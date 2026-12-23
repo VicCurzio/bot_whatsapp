@@ -9,6 +9,27 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 
 ## [Sin publicar]
 
+### Agregado
+
+- Boton "Probar con mi numero": manda el mensaje a tu telefono y te pregunta si llego, antes de mandarle a la lista.
+- Antes de empezar, el bot muestra cuantos mensajes va a mandar, de que pestana y con que texto, y pide confirmacion.
+- La vista previa muestra tambien las filas a las que no se les manda, con el numero de fila y el motivo.
+
+### Cambiado
+
+- El bot no arranca si el mensaje esta vacio o sigue siendo el de ejemplo.
+- Los errores al abrir la planilla y la falta de internet se explican en castellano.
+- Se manda exactamente la lista que se ve en pantalla. Si cambias el Excel, volve a cargarlo.
+
+### Arreglado
+
+- Se elegia una pestana y el bot les mandaba a todas. Ahora respeta la elegida.
+- Con el delay minimo mayor que el maximo, los mensajes salian sin pausa y cada contacto quedaba anotado dos veces.
+- Los telefonos que empiezan con 15 y no tienen caracteristica se mandaban a otro numero. Ahora se rechazan.
+- Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
+- Sin internet, la ventana no abria.
+- Despues de un error se espera la misma pausa que despues de un envio.
+
 
 ## [1.1.0] - 2026-10-03
 

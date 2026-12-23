@@ -54,6 +54,11 @@ class TestLoQueSeRechaza:
         """
         assert normalizar_numero("221 15 5424585") is None
 
+    def test_15_sin_caracteristica(self):
+        """Tiene 10 digitos, pero completarlo da el telefono de otra persona."""
+        assert normalizar_numero("15 2345 6789") is None
+        assert normalizar_numero("549 15 2345 6789") is None
+
 
 class TestAyudantes:
     def test_solo_digitos(self):

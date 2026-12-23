@@ -7,7 +7,7 @@ probar que openpyxl devuelve lo que el bot espera.
 
 from openpyxl import Workbook
 
-from contactos import PRIMERA_FILA_DE_DATOS, leer_excel
+from contactos import PRIMERA_FILA_DE_DATOS, explicar_error, leer_excel
 
 
 def _planilla(tmp_path, filas, titulos=("Nombre", "Tel"), hoja="Contactos"):
@@ -73,3 +73,25 @@ class TestLeerExcel:
         hoja = leer_excel(ruta)["Contactos"]
 
         assert hoja.primera_columna_distinta_de("Tel") == "Nombre"
+
+
+class TestExplicarError:
+    def test_formato_viejo(self, tmp_path):
+        ruta = tmp_path / "vieja.xls"
+        ruta.write_bytes(b"x")
+        assert ".xlsx" in self._error(ruta)
+
+    def test_xlsx_que_no_es_un_excel(self, tmp_path):
+        ruta = tmp_path / "rota.xlsx"
+        ruta.write_bytes(b"x")
+        assert "no es un .xlsx" in self._error(ruta)
+
+    def test_no_existe(self, tmp_path):
+        assert "No se encontró" in self._error(tmp_path / "nada.xlsx")
+
+    def _error(self, ruta):
+        try:
+            leer_excel(str(ruta))
+        except Exception as error:
+            return explicar_error(error)
+        raise AssertionError("tenia que fallar")

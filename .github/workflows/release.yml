@@ -1,0 +1,47 @@
+# Arma el .exe en Windows y lo adjunta al release cuando se sube un tag vX.Y.Z.
+#
+# PyInstaller no compila para otro sistema: el ejecutable de Windows solo se
+# puede armar en Windows. A mano ("Run workflow") lo deja como artefacto, para
+# probarlo en una PC limpia antes de publicar.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: python -m pip install -e ".[dev]"
+
+      - run: pytest
+
+      - run: python -m PyInstaller bot_whatsapp.spec
+
+      - run: Copy-Item "dist/Bot WhatsApp.exe" "dist/Bot-WhatsApp.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bot-WhatsApp
+          path: dist/Bot-WhatsApp.exe
+
+      - if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "$TAG" --notes "Ver CHANGELOG.md"
+          gh release upload "$TAG" dist/Bot-WhatsApp.exe --clobber

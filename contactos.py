@@ -18,8 +18,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
+from zipfile import BadZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 # La primera fila del Excel son los titulos, asi que los datos arrancan en la 2.
 # Se guarda el numero real de fila para que el registro de envios diga en que
@@ -66,6 +68,17 @@ class Hoja:
             if titulo != columna:
                 return titulo
         return None
+
+
+def explicar_error(error: Exception) -> str:
+    """El motivo por el que no se pudo leer la planilla, sin jerga."""
+    if isinstance(error, FileNotFoundError):
+        return "No se encontró el archivo. Fijate que el nombre y la carpeta sean correctos."
+    if isinstance(error, PermissionError):
+        return "No se puede leer el archivo. Si está abierto en Excel, cerralo y probá de nuevo."
+    if isinstance(error, (InvalidFileException, BadZipFile)):
+        return "El archivo no es un .xlsx. Abrilo en Excel y guardalo como 'Libro de Excel (.xlsx)'."
+    return str(error)
 
 
 def leer_excel(ruta: str) -> dict[str, Hoja]:
