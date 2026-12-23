@@ -9,6 +9,9 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 
 ## [Sin publicar]
 
+
+## [1.2.0] - 2026-12-23
+
 ### Agregado
 
 - Retomar una tanda cortada: si volves a iniciar con el mismo mensaje, el bot avisa a cuantos ya les mando y sigue solo con los que faltan.
