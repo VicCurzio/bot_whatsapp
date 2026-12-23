@@ -52,6 +52,8 @@ COLUMNAS = [
 INICIADO = "iniciado"
 ENVIADO = "enviado"
 FALLIDO = "fallido"
+# Se detuvo antes del Enter: sigue pendiente, sin ninguna duda.
+NO_ENVIADO = "no enviado"
 SALTEADO = "salteado"
 
 
@@ -109,10 +111,13 @@ def leer_historial(mensaje: str, carpeta: Path | None = None) -> Historial:
                 historial.id_envio = fila["id_envio"]
                 historial.estados = {}
             estado = fila["estado"]
-            if estado not in (INICIADO, ENVIADO, FALLIDO):
+            if estado not in (INICIADO, ENVIADO, FALLIDO, NO_ENVIADO):
                 continue
             historial.fecha = fila["fecha_hora"]
             clave = clave_de_numero(fila["numero"])
+            if estado == NO_ENVIADO:
+                historial.estados.pop(clave, None)
+                continue
             if historial.estados.get(clave) != ENVIADO:
                 historial.estados[clave] = estado
 
@@ -211,6 +216,9 @@ class RegistroDeTanda:
 
     def fallido(self, numero, error, pestana: str = "", fila=None) -> None:
         self._anotar(numero, FALLIDO, str(error), pestana, fila)
+
+    def no_enviado(self, numero, pestana: str = "", fila=None) -> None:
+        self._anotar(numero, NO_ENVIADO, "detenido antes de mandar", pestana, fila)
 
     def salteado(self, numero, motivo: str, pestana: str = "", fila=None) -> None:
         self._anotar(numero, SALTEADO, motivo, pestana, fila)

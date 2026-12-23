@@ -104,7 +104,7 @@ C:\Users\<usuario>\.bot_whatsapp\envios\AAAAMMDD-HHMMSS.csv
 ```
 
 Cada contacto deja una fila `iniciado` antes de mandar y otra con el resultado
-(`enviado`, `fallido` o `salteado`), con la hora, el número y el detalle del
+(`enviado`, `fallido`, `no enviado` si se detuvo antes de mandar, o `salteado`), con la hora, el número y el detalle del
 error si lo hubo. Cada línea se baja a disco en el momento, no al final.
 
 **`enviado` quiere decir que el bot abrió el chat y apretó Enter, no que el

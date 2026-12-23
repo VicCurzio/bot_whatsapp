@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import random
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -40,6 +41,33 @@ class NoSePuedeEnviar(Exception):
     """No se puede arrancar la tanda. El texto es para mostrarlo tal cual."""
 
 
+class DetenidoAntesDeMandar(Exception):
+    """Se toco Detener antes del Enter: seguro que el mensaje no salio."""
+
+
+class _RelojInterrumpible:
+    """Reemplaza a `time` dentro de pywhatkit, para poder cortar sus esperas.
+
+    pywhatkit duerme la espera de carga de una sola vez, asi que Detener no hacia
+    nada hasta que el mensaje salia. En la version fijada en pyproject.toml, todas
+    las esperas que pasan por aca son anteriores al Enter.
+    """
+
+    localtime = staticmethod(time.localtime)
+
+    def __init__(self, detenida: Callable[[], bool]) -> None:
+        self._detenida = detenida
+
+    def sleep(self, segundos: float) -> None:
+        fin = time.monotonic() + segundos
+        while (falta := fin - time.monotonic()) > 0:
+            if self._detenida():
+                raise DetenidoAntesDeMandar
+            time.sleep(min(falta, 0.2))
+        if self._detenida():
+            raise DetenidoAntesDeMandar
+
+
 def preparar():
     """Carga pywhatkit, o explica por que no se puede."""
     try:
@@ -53,8 +81,14 @@ def preparar():
     return pywhatkit
 
 
-def mandar(numero: str, mensaje: str, espera_carga: int) -> None:
+def mandar(
+    numero: str,
+    mensaje: str,
+    espera_carga: int,
+    detenida: Callable[[], bool] = lambda: False,
+) -> None:
     pywhatkit = preparar()
+    pywhatkit.whats.time = _RelojInterrumpible(detenida)
     CARPETA_DE_TRABAJO.mkdir(parents=True, exist_ok=True)
     with contextlib.chdir(CARPETA_DE_TRABAJO):
         pywhatkit.sendwhatmsg_instantly(
@@ -89,7 +123,14 @@ def enviar_tanda(
 
         registro.iniciado(c.numero, c.pestana, c.fila)
         try:
-            mandar(c.numero, mensaje, tiempos.carga)
+            mandar(c.numero, mensaje, tiempos.carga, detenida)
+        except DetenidoAntesDeMandar:
+            registro.no_enviado(c.numero, c.pestana, c.fila)
+            avisar(
+                f"Detenido antes de mandarle a {c.numero}. Cerrá esa pestaña de WhatsApp.",
+                procesados, total,
+            )
+            return DETENIDA
         except Exception as error:
             registro.fallido(c.numero, error, c.pestana, c.fila)
             fallos_seguidos += 1

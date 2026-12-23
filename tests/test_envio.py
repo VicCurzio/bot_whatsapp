@@ -9,6 +9,8 @@ import csv
 import importlib
 import runpy
 import sys
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -23,7 +25,7 @@ from tanda import Tiempos, armar_lista, contar_previos, saltear_previos
 
 @pytest.fixture
 def pywhatkit(monkeypatch, tmp_path):
-    doble = SimpleNamespace(sendwhatmsg_instantly=MagicMock())
+    doble = SimpleNamespace(sendwhatmsg_instantly=MagicMock(), whats=SimpleNamespace())
     monkeypatch.setitem(sys.modules, "pywhatkit", doble)
     monkeypatch.setattr(envio, "CARPETA_DE_TRABAJO", tmp_path / "trabajo")
     monkeypatch.setattr(envios_log, "CARPETA_REGISTROS", tmp_path / "envios")
@@ -97,6 +99,28 @@ def test_detener_corta_la_tanda(bot, pywhatkit, tmp_path):
 
     # Se detuvo mientras se mandaba: no se sabe si salio, no puede decir enviado.
     assert _registro(tmp_path) == [("2", "iniciado")]
+
+
+def test_detener_corta_antes_de_mandar(bot, pywhatkit, tmp_path):
+    """Como pywhatkit: espera la carga y recien despues aprieta Enter."""
+    enters = []
+
+    def envio_lento(numero, _mensaje, wait_time, **_):
+        threading.Timer(0.3, setattr, (bot, "stop_requested", True)).start()
+        sys.modules["pywhatkit"].whats.time.sleep(wait_time)
+        enters.append(numero)
+
+    pywhatkit.side_effect = envio_lento
+    lista = _lista("1123456781", "1123456782")
+    antes = time.monotonic()
+
+    bot._ejecutar_bot(lista, TIEMPOS, "hola")
+
+    assert time.monotonic() - antes < 5
+    assert enters == []
+    assert _registro(tmp_path) == [("2", "iniciado"), ("2", "no enviado")]
+    # Al retomar sigue pendiente, sin preguntar.
+    assert contar_previos(lista, envios_log.leer_historial("hola").estados) == (0, 0)
 
 
 def test_al_terminar_se_puede_volver_a_iniciar(bot, pywhatkit):

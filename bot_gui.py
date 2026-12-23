@@ -537,7 +537,7 @@ class WhatsAppBotGUI:
     def _detener_envio(self):
         self.stop_requested = True
         self.stop_btn.configure(state="disabled")
-        self._log("Deteniendo envío... (esperá al mensaje actual)")
+        self._log("Deteniendo envío...")
         self._set_status("Deteniendo...")
 
     # ---- Prueba a un solo número ----
