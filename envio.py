@@ -95,9 +95,14 @@ def enviar_tanda(
             fallos_seguidos += 1
             texto = f"Error con {c.numero}: {error}"
         else:
-            registro.enviado(c.numero, c.pestana, c.fila)
             fallos_seguidos = 0
-            texto = f"Enviado a {c.numero}"
+            if detenida():
+                # El clic en Detener le saca el foco al navegador, y el Enter pudo
+                # caer en la ventana del bot. Queda `iniciado`: al retomar se pregunta.
+                texto = f"Sin confirmar: {c.numero}. Fijate en el chat si salió."
+            else:
+                registro.enviado(c.numero, c.pestana, c.fila)
+                texto = f"Enviado a {c.numero}"
 
         procesados += 1
         avisar(f"[{procesados}/{total}] {texto}", procesados, total)

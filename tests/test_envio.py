@@ -95,7 +95,8 @@ def test_detener_corta_la_tanda(bot, pywhatkit, tmp_path):
 
     bot._ejecutar_bot(_lista("1123456781", "1123456782"), TIEMPOS, "hola")
 
-    assert _registro(tmp_path) == [("2", "iniciado"), ("2", "enviado")]
+    # Se detuvo mientras se mandaba: no se sabe si salio, no puede decir enviado.
+    assert _registro(tmp_path) == [("2", "iniciado")]
 
 
 def test_al_terminar_se_puede_volver_a_iniciar(bot, pywhatkit):

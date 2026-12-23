@@ -15,6 +15,7 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Si un contacto quedo en duda (dio error o se corto justo en el medio), pregunta antes de volver a mandarle.
 - Freno automatico: despues de 5 errores seguidos el envio se detiene, en vez de seguir gastando la lista.
 - Si la planilla no tiene una columna "Tel", el bot usa la que se llame parecido ("Telefono", "Celular").
+- Si se toca Detener mientras se manda un mensaje, ese contacto queda sin confirmar y al retomar se pregunta por el.
 - Un telefono repetido en la planilla recibe el mensaje una sola vez.
 - Al cerrar la ventana con un envio en curso, pide confirmacion.
 - Boton "Mandar una prueba": le manda el mensaje a un solo numero y te pregunta si salio, antes de mandarle a la lista. Tiene que ser otro numero que el de tu cuenta.
