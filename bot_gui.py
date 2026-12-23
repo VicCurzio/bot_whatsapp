@@ -212,9 +212,9 @@ class WhatsAppBotGUI:
         test_row = ctk.CTkFrame(ctrl_frame, fg_color="transparent")
         test_row.pack(fill="x", padx=10, pady=(10, 0))
 
-        self.test_entry = ctk.CTkEntry(test_row, placeholder_text="Tu número, para probar")
+        self.test_entry = ctk.CTkEntry(test_row, placeholder_text="Un número para probar")
         self.test_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
-        self.test_btn = ctk.CTkButton(test_row, text="Probar con mi número", width=160,
+        self.test_btn = ctk.CTkButton(test_row, text="Mandar una prueba", width=160,
                                       command=self._iniciar_prueba)
         self.test_btn.pack(side="left")
 
@@ -453,7 +453,7 @@ class WhatsAppBotGUI:
             return
 
         aviso = "" if self.prueba_ok else (
-            "\n\nTodavía no confirmaste un mensaje de prueba a tu número. "
+            "\n\nTodavía no confirmaste un mensaje de prueba. "
             "El bot no se entera si un mensaje no salió."
         )
         if not messagebox.askyesno(
@@ -539,19 +539,24 @@ class WhatsAppBotGUI:
         self._log("Deteniendo envío... (esperá al mensaje actual)")
         self._set_status("Deteniendo...")
 
-    # ---- Prueba al número propio ----
+    # ---- Prueba a un solo número ----
 
     def _iniciar_prueba(self):
         numero = normalizar_numero(self.test_entry.get())
         if not numero:
-            messagebox.showwarning("Prueba", "Escribí tu número con característica, sin el 15.")
+            messagebox.showwarning("Prueba", "Escribí un número con característica, sin el 15.")
             return
         try:
             tiempos, mensaje = self._leer_configuracion()
         except ValueError as e:
             messagebox.showwarning("Revisá antes de enviar", str(e))
             return
-        if not messagebox.askyesno("Prueba", f"Se manda el mensaje a {numero}. ¿Es tu número?"):
+        if not messagebox.askyesno(
+            "Prueba",
+            f"Se manda el mensaje a {numero}.\n\n"
+            "Tiene que ser de alguien que te pueda decir si llegó, y no el de la cuenta de "
+            "WhatsApp que manda: ese chat se queda en 'Iniciando chat'.\n\n¿Seguir?",
+        ):
             return
 
         self._bloquear_botones()
@@ -576,7 +581,7 @@ class WhatsAppBotGUI:
             messagebox.showerror("Prueba", error)
             return
 
-        self.prueba_ok = messagebox.askyesno("Prueba", "Fijate en tu WhatsApp: ¿llegó el mensaje?")
+        self.prueba_ok = messagebox.askyesno("Prueba", "Fijate en el chat de WhatsApp: ¿salió el mensaje?")
         if self.prueba_ok:
             self._log("Prueba confirmada.")
             self._set_status("Prueba confirmada. Ya podés iniciar el envío.")
@@ -585,7 +590,8 @@ class WhatsAppBotGUI:
             messagebox.showwarning(
                 "Prueba",
                 "No inicies el envío todavía. Revisá que WhatsApp Web esté vinculado en el "
-                "navegador que se abre y probá con una espera de carga más larga.",
+                "navegador que se abre, que el número no sea el de esa misma cuenta, y probá con "
+                "una espera de carga más larga.",
             )
 
     # ---- Envío ----

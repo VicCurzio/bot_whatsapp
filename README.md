@@ -71,7 +71,8 @@ py bot_gui.py
    naranja las filas a las que no se les manda, con el motivo.
 3. Escribir el mensaje.
 4. Ajustar los tiempos de espera si hace falta.
-5. **Probar con mi número** y confirmar que llegó.
+5. **Mandar una prueba** a un número de alguien que avise si llegó. No sirve el de
+   la propia cuenta.
 6. **Iniciar envío** y no usar la computadora hasta que termine: el bot aprieta
    las teclas en la ventana que esté adelante.
 
@@ -180,6 +181,8 @@ planilla.
   mensaje. Si alguien pide no recibir más, sacarlo de la planilla.
 - `pywhatkit` guarda una copia de números y mensajes en
   `C:\Users\<usuario>\.bot_whatsapp\PyWhatKit_DB.txt`. Son datos personales.
+- No poner en la planilla el número de la cuenta que manda. WhatsApp Web se queda en
+  "Iniciando chat", el mensaje no sale y el bot lo anota igual como `enviado`.
 - WhatsApp Web tiene que quedar abierto y visible durante todo el envío.
 - No cerrar el navegador mientras corre.
 

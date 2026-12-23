@@ -17,7 +17,7 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 - Si la planilla no tiene una columna "Tel", el bot usa la que se llame parecido ("Telefono", "Celular").
 - Un telefono repetido en la planilla recibe el mensaje una sola vez.
 - Al cerrar la ventana con un envio en curso, pide confirmacion.
-- Boton "Probar con mi numero": manda el mensaje a tu telefono y te pregunta si llego, antes de mandarle a la lista.
+- Boton "Mandar una prueba": le manda el mensaje a un solo numero y te pregunta si salio, antes de mandarle a la lista. Tiene que ser otro numero que el de tu cuenta.
 - Antes de empezar, el bot muestra cuantos mensajes va a mandar, de que pestana y con que texto, y pide confirmacion.
 - La vista previa muestra tambien las filas a las que no se les manda, con el numero de fila y el motivo.
 
