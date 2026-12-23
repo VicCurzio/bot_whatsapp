@@ -18,8 +18,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
+from zipfile import BadZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 # La primera fila del Excel son los titulos, asi que los datos arrancan en la 2.
 # Se guarda el numero real de fila para que el registro de envios diga en que
@@ -52,12 +54,17 @@ class Hoja:
     columnas: list[str] = field(default_factory=list)
     # Cada fila: {titulo de columna: valor}. Las columnas que faltan valen None.
     filas: list[dict[str, Any]] = field(default_factory=list)
+    # El numero real de cada fila: las vacias del medio no se guardan, asi que
+    # contar desde la 2 daria un numero corrido.
+    numeros_de_fila: list[int] = field(default_factory=list)
 
     def tiene(self, columna: str) -> bool:
         return columna in self.columnas
 
     def numeradas(self):
         """Las filas con su numero real de fila en la planilla."""
+        if self.numeros_de_fila:
+            return zip(self.numeros_de_fila, self.filas, strict=True)
         return enumerate(self.filas, start=PRIMERA_FILA_DE_DATOS)
 
     def primera_columna_distinta_de(self, columna: str) -> str | None:
@@ -66,6 +73,29 @@ class Hoja:
             if titulo != columna:
                 return titulo
         return None
+
+
+def buscar_columna_de_telefonos(hojas: dict[str, Hoja]) -> str | None:
+    """La unica columna que parece de telefonos, o None si no hay o hay varias."""
+    candidatas = {
+        columna
+        for hoja in hojas.values()
+        for columna in hoja.columnas
+        if columna.lower().startswith(("tel", "cel", "whatsapp"))
+    }
+    return candidatas.pop() if len(candidatas) == 1 else None
+
+
+def explicar_error(error: Exception) -> str:
+    """El motivo por el que no se pudo leer la planilla, sin jerga."""
+    if isinstance(error, FileNotFoundError):
+        return "No se encontró el archivo. Fijate que el nombre y la carpeta sean correctos."
+    if isinstance(error, PermissionError):
+        return "No se puede leer el archivo. Si está abierto en Excel, cerralo y probá de nuevo."
+    # KeyError: es un .zip valido, pero sin las partes que tiene un Excel.
+    if isinstance(error, (InvalidFileException, BadZipFile, KeyError)):
+        return "El archivo no es un .xlsx. Abrilo en Excel y guardalo como 'Libro de Excel (.xlsx)'."
+    return str(error)
 
 
 def leer_excel(ruta: str) -> dict[str, Hoja]:
@@ -92,17 +122,21 @@ def leer_excel(ruta: str) -> dict[str, Hoja]:
             ]
 
             filas: list[dict[str, Any]] = []
-            for valores in iterador:
+            numeros: list[int] = []
+            for numero, valores in enumerate(iterador, start=PRIMERA_FILA_DE_DATOS):
                 # Una fila totalmente vacia no es un contacto: Excel las deja
                 # al final de cualquier planilla que se edito alguna vez.
                 if all(valor is None for valor in valores):
                     continue
                 fila = {columna: None for columna in columnas}
-                for columna, valor in zip(columnas, valores):
+                for columna, valor in zip(columnas, valores, strict=False):
                     fila[columna] = _limpiar(valor)
                 filas.append(fila)
+                numeros.append(numero)
 
-            hojas[pestana.title] = Hoja(nombre=pestana.title, columnas=columnas, filas=filas)
+            hojas[pestana.title] = Hoja(
+                nombre=pestana.title, columnas=columnas, filas=filas, numeros_de_fila=numeros
+            )
 
         return hojas
     finally:

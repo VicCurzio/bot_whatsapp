@@ -1,0 +1,79 @@
+# Arma el .exe en Windows, comprueba que abra y lo deja para bajar. Si el push es
+# de un tag vX.Y.Z, ademas lo adjunta al release.
+#
+# PyInstaller no compila para otro sistema: el ejecutable de Windows solo se
+# puede armar en Windows. Se arma en cada push y no solo al publicar, para
+# enterarse de que se rompio antes de que lo baje alguien.
+name: Ejecutable
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  armar:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: python -m pip install -e ".[dev]"
+
+      - run: python -m PyInstaller bot_whatsapp.spec
+
+      - run: Copy-Item "dist/Bot WhatsApp.exe" "dist/Bot-WhatsApp.exe"
+
+      # Carga pywhatkit dentro del ejecutable, sin mandar nada: la ventana abre
+      # aunque falte, y recien fallaria al iniciar un envio.
+      - name: Comprobar que puede enviar
+        run: |
+          $p = Start-Process "dist/Bot-WhatsApp.exe" "--comprobar-envio" -PassThru
+          if (-not $p.WaitForExit(60000)) { "No termino"; exit 1 }
+          "Codigo de salida: $($p.ExitCode)"
+          exit $p.ExitCode
+
+      # Se busca el titulo y no solo que el proceso siga vivo: si falta algo en
+      # el paquete, queda abierto igual, mostrando un cartel de error.
+      - name: Comprobar que la ventana abre
+        run: |
+          Start-Process "dist/Bot-WhatsApp.exe"
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            $titulos = @(Get-Process | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle)
+            if ($titulos -like "Bot WhatsApp v*") { "Abrio: $titulos"; exit 0 }
+          }
+          "Ventanas abiertas: $titulos"
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bot-WhatsApp
+          path: dist/Bot-WhatsApp.exe
+
+  publicar:
+    if: github.ref_type == 'tag'
+    needs: armar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bot-WhatsApp
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "$TAG" --notes "Ver CHANGELOG.md"
+          gh release upload "$TAG" Bot-WhatsApp.exe --clobber

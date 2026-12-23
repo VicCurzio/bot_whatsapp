@@ -9,6 +9,40 @@ Lo que esta en `Sin publicar` se muestra recien cuando se corre
 
 ## [Sin publicar]
 
+### Agregado
+
+- Retomar una tanda cortada: si volves a iniciar con el mismo mensaje, el bot avisa a cuantos ya les mando y sigue solo con los que faltan.
+- Si un contacto quedo en duda (dio error o se corto justo en el medio), pregunta antes de volver a mandarle.
+- Freno automatico: despues de 5 errores seguidos el envio se detiene, en vez de seguir gastando la lista.
+- Si la planilla no tiene una columna "Tel", el bot usa la que se llame parecido ("Telefono", "Celular").
+- Detener corta en el momento. Antes terminaba de mandar el mensaje en curso y podia tardar medio minuto.
+- Un telefono repetido en la planilla recibe el mensaje una sola vez.
+- Al cerrar la ventana con un envio en curso, pide confirmacion.
+- Boton "Mandar una prueba": le manda el mensaje a un solo numero y te pregunta si salio, antes de mandarle a la lista. Tiene que ser otro numero que el de tu cuenta.
+- Antes de empezar, el bot muestra cuantos mensajes va a mandar, de que pestana y con que texto, y pide confirmacion.
+- La vista previa muestra tambien las filas a las que no se les manda, con el numero de fila y el motivo.
+
+### Cambiado
+
+- El bot no arranca si el mensaje esta vacio o sigue siendo el de ejemplo.
+- Los errores al abrir la planilla y la falta de internet se explican en castellano.
+- Se manda exactamente la lista que se ve en pantalla. Si cambias el Excel, volve a cargarlo.
+
+### Arreglado
+
+- Se elegia una pestana y el bot les mandaba a todas. Ahora respeta la elegida.
+- Con el delay minimo mayor que el maximo, los mensajes salian sin pausa y cada contacto quedaba anotado dos veces.
+- Los telefonos que empiezan con 15 y no tienen caracteristica se mandaban a otro numero. Ahora se rechazan.
+- Algunos numeros de otros paises, y los que tenian un digito de menos, se completaban como si fueran argentinos. Ahora se rechazan.
+- Despues de una tanda, el boton de iniciar quedaba apagado hasta cerrar el bot.
+- Sin internet, la ventana no abria.
+- La ventana podia trabarse o cerrarse en medio de un envio.
+- Un numero marcado con "mandar" recibia el mensaje igual si aparecia sin la marca en otra fila.
+- Con listas largas la ventana se congelaba al cargar el Excel. La vista previa muestra hasta 100 filas, primero las que tienen un problema.
+- El numero de fila del registro salia corrido si la planilla tenia filas vacias en el medio.
+- Dos tandas iniciadas en el mismo segundo pisaban el registro de la primera.
+- Despues de un error se espera la misma pausa que despues de un envio.
+
 
 ## [1.1.0] - 2026-10-03
 

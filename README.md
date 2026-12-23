@@ -10,9 +10,19 @@ WhatsApp Web: abre cada chat, escribe y manda.
 
 | | |
 |---|---|
-| Python | 3.11 o superior |
-| Navegador | Google Chrome instalado |
+| Python | 3.11 o superior (no hace falta con el `.exe`) |
+| Navegador | Google Chrome, como navegador predeterminado |
 | Cuenta | WhatsApp Web ya vinculado con el QR |
+
+## Instalar en Windows, sin saber programar
+
+1. Entrar a [Releases](https://github.com/VicCurzio/bot_whatsapp/releases) y
+   bajar `Bot-WhatsApp.exe` de la última versión. Si la versión no trae ese
+   archivo, todavía no se publicó el ejecutable: usar la instalación de abajo.
+2. Abrirlo con doble clic. Como no está firmado, Windows puede mostrar un aviso
+   azul: **Más información** y después **Ejecutar de todas formas**.
+3. Vincular WhatsApp Web en el navegador predeterminado, que es el que abre el
+   bot.
 
 ## Puesta en marcha (local, en cinco minutos)
 
@@ -29,15 +39,19 @@ dependencias. Es lo que hace que el bot funcione igual en otra máquina y no
 
 ## El archivo de contactos
 
-Un Excel con una columna de teléfonos (por defecto se busca `Tel`). Los números
-se normalizan solos al formato internacional argentino.
+Un Excel con una columna de teléfonos (por defecto se busca `Tel`; si no
+está, la ventana usa la que empiece con "Tel", "Cel" o "WhatsApp"). Los números
+se normalizan solos al formato internacional argentino; los de otros países se
+rechazan. Un número repetido recibe el mensaje una sola vez. Tiene que ser `.xlsx`: el formato viejo `.xls` no se puede leer.
 
 | Nombre | Tel |
 |--------|-----|
 | Juan   | 1123456789 |
 | María  | 5491134567890 |
 
-Una fila cuyo teléfono contenga la palabra "mandar" se saltea a propósito.
+Una fila cuyo teléfono contenga la palabra "mandar" se saltea a propósito. Si junto
+a la palabra está el número (`mandar 1123456789`), tampoco se le manda por otra
+fila donde aparezca sin la marca.
 
 La lectura la hace `contactos.py` con openpyxl. Si el teléfono está guardado
 como número en vez de texto, se normaliza antes de usarlo: un `1123456789`
@@ -53,10 +67,14 @@ py bot_gui.py
 ```
 
 1. Cargar el Excel (**Buscar** y después **Cargar**).
-2. Elegir la pestaña y la columna de teléfonos.
+2. Elegir la pestaña y la columna de teléfonos. En la vista previa quedan en
+   naranja las filas a las que no se les manda, con el motivo.
 3. Escribir el mensaje.
 4. Ajustar los tiempos de espera si hace falta.
-5. **Iniciar envío**, con WhatsApp Web abierto y visible en el navegador.
+5. **Mandar una prueba** a un número de alguien que avise si llegó. No sirve el de
+   la propia cuenta.
+6. **Iniciar envío** y no usar la computadora hasta que termine: el bot aprieta
+   las teclas en la ventana que esté adelante.
 
 | Parámetro | Qué hace | Por defecto |
 |---|---|---|
@@ -64,8 +82,7 @@ py bot_gui.py
 | Espera carga | Tiempo para que cargue el chat | 25 |
 | Delay min / max | Pausa entre mensajes, al azar dentro del rango | 25 / 40 |
 
-La pausa al azar entre mensajes no es un detalle: mandar a intervalo fijo es el
-patrón más fácil de detectar como automatizado.
+La pausa no evita un bloqueo: ver [Advertencias](#advertencias).
 
 ### Por consola
 
@@ -86,9 +103,14 @@ Cada corrida abre su propio archivo CSV en:
 C:\Users\<usuario>\.bot_whatsapp\envios\AAAAMMDD-HHMMSS.csv
 ```
 
-Una fila por contacto, con la hora, el número, el estado (`enviado`, `fallido`,
-`salteado`) y el detalle del error si lo hubo. Cada línea se baja a disco en el
-momento, no al final.
+Cada contacto deja una fila `iniciado` antes de mandar y otra con el resultado
+(`enviado`, `fallido`, `no enviado` si se detuvo antes de mandar, o `salteado`), con la hora, el número y el detalle del
+error si lo hubo. Cada línea se baja a disco en el momento, no al final.
+
+**`enviado` quiere decir que el bot abrió el chat y apretó Enter, no que el
+mensaje llegó.** El bot no se entera si la sesión estaba cerrada o si el número
+no tiene WhatsApp. Por eso conviene hacer la prueba antes, y mirar los chats
+después.
 
 Existe por un motivo concreto: el bot manda de a uno durante horas y se puede
 cortar solo — se cierra WhatsApp Web, se corta internet, se apaga la máquina. Sin
@@ -96,15 +118,31 @@ registro no hay forma de saber a quién le llegó, y volver a mandarle a todos e
 peor que no mandar. Al terminar (o al cortarse), el bot muestra el resumen y la
 ruta del archivo.
 
+### Retomar una tanda cortada
+
+Volver a iniciar el envío con **el mismo mensaje**. El bot encuentra a quiénes ya
+les mandó y ofrece seguir solo con los que faltan. Si alguno quedó en duda, porque
+dio error o se cortó en el medio, pregunta antes de volver a mandarle.
+
+- Si se cambia el texto, aunque sea una coma, cuenta como un mensaje nuevo y les
+  manda a todos.
+- Las tandas hechas con la versión 1.1.0 o anterior no se pueden retomar.
+- Los registros se pueden mirar con Excel, pero hay que cerrarlos **sin guardar**:
+  Excel les cambia el formato y el bot ya no los puede leer.
+
+Después de 5 errores seguidos el envío se frena solo, y se retoma igual. Este
+freno no detecta una sesión de WhatsApp cerrada, porque eso no da error.
+
 ## Verificación
 
 ```bash
 py -m pip install -e ".[dev]"
+py -m ruff check .
 py -m pytest
 ```
 
-Cubren lo que se puede romper en silencio: la normalización de teléfonos y la
-lectura del Excel. **Un número mal normalizado no falla, le manda el mensaje a
+Cubren lo que se puede romper en silencio: la normalización de teléfonos, la
+lectura del Excel y la tanda con el envío simulado. **Un número mal normalizado no falla, le manda el mensaje a
 otra persona** — por eso es lo primero que se testeó.
 
 El envío en sí no se puede probar automáticamente: depende de WhatsApp Web y de
@@ -115,7 +153,9 @@ un navegador abierto. Eso se prueba a mano, con una lista corta.
 ```text
 numeros.py      normaliza teléfonos          <- testeado
 contactos.py    lee el Excel con openpyxl    <- testeado
-envios_log.py   registro de cada tanda
+tanda.py        a quién, tiempos y mensaje   <- testeado
+envio.py        el envío, con pywhatkit      <- testeado
+envios_log.py   registro y cómo retomar      <- testeado
 version.py      versión y novedades
 bot_gui.py      la ventana
 ejecutar_bot.py la versión de consola
@@ -134,8 +174,15 @@ planilla.
 
 ## Advertencias
 
-- El envío masivo puede violar los términos de servicio de WhatsApp. Usar con
-  criterio: listas propias, gente que espera el mensaje, volúmenes razonables.
+- **WhatsApp te puede bloquear el número, incluso de forma permanente.** El envío
+  automatizado o masivo puede violar sus términos de servicio, y ninguna
+  configuración de este bot lo evita.
+- Usarlo solo con listas propias y cortas, de gente que aceptó recibir el
+  mensaje. Si alguien pide no recibir más, sacarlo de la planilla.
+- `pywhatkit` guarda una copia de números y mensajes en
+  `C:\Users\<usuario>\.bot_whatsapp\PyWhatKit_DB.txt`. Son datos personales.
+- No poner en la planilla el número de la cuenta que manda. WhatsApp Web se queda en
+  "Iniciando chat", el mensaje no sale y el bot lo anota igual como `enviado`.
 - WhatsApp Web tiene que quedar abierto y visible durante todo el envío.
 - No cerrar el navegador mientras corre.
 
@@ -153,7 +200,9 @@ haya dos números que puedan quedar distintos.
 
 ## Empaquetar como .exe
 
-Para entregarlo a alguien que no tiene Python:
+Al subir un tag `vX.Y.Z`, `.github/workflows/exe.yml` arma el ejecutable en
+Windows y lo adjunta al release. En los demás push lo arma igual, comprueba que
+abra y lo deja para bajar en la pestaña Actions. Para armarlo a mano:
 
 ```bash
 py -m pip install -e ".[dev]"
